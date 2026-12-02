@@ -1,0 +1,66 @@
+// System architecture: client processes, server threads, shared state, DB.
+digraph architecture {
+  graph [rankdir=LR, fontname="Helvetica", pad=0.4, nodesep=0.3, ranksep=0.8,
+         newrank=true, splines=spline, bgcolor="white"];
+  node  [fontname="Helvetica", fontsize=12, shape=box, style="rounded,filled",
+         penwidth=1.6, margin="0.18,0.08", fontcolor="#0f172a"];
+  edge  [fontname="Helvetica", fontsize=10, penwidth=1.4, color="#64748b",
+         fontcolor="#334155", arrowsize=0.8];
+
+  subgraph cluster_clients {
+    label=<<b>Client processes</b><br/><font point-size="10" color="#475569">one per user · same or different machines</font>>;
+    style="rounded,dashed"; color="#2563eb"; fontcolor="#1e3a8a"; fontsize=13; margin=14;
+    node [fillcolor="#dbeafe", color="#2563eb"];
+    c1 [label=<<b>client</b><br/><font point-size="10">krish</font>>];
+    c2 [label=<<b>client</b><br/><font point-size="10">bob</font>>];
+    c3 [label=<<b>client</b><br/><font point-size="10">carol</font>>];
+    c4 [label=<<b>client</b><br/><font point-size="10">dave, eve, …</font>>];
+  }
+
+  subgraph cluster_server {
+    label=<<b>Server process</b>  <font point-size="10" color="#475569">./build/server</font>>;
+    style="rounded,filled"; fillcolor="#f8fafc"; color="#16a34a"; fontcolor="#14532d";
+    fontsize=14; margin=16;
+
+    main [label=<<b>Main thread</b><br/><font point-size="10">poll() + accept() loop<br/>checks g_stop (Ctrl+C)</font>>,
+          fillcolor="#bbf7d0", color="#16a34a"];
+
+    subgraph cluster_threads {
+      label=<<b>Client threads</b>  <font point-size="10">one per connection</font>>;
+      style="rounded,dashed"; color="#16a34a"; fontcolor="#14532d"; fontsize=12; margin=12; labelloc=b;
+      node [fillcolor="#dcfce7", color="#16a34a"];
+      t1 [label=<<b>thread</b><br/><font point-size="10">recv_line → handle_command</font>>];
+      t2 [label=<<b>thread</b><br/><font point-size="10">recv_line → handle_command</font>>];
+      t3 [label=<<b>thread</b><br/><font point-size="10">recv_line → handle_command</font>>];
+      t4 [label=<<b>thread</b><br/><font point-size="10">recv_line → handle_command</font>>];
+    }
+
+    state [shape=plain, style="", label=<
+      <table border="0" cellborder="1" cellspacing="0" cellpadding="7" color="#d97706" bgcolor="#fffbeb">
+        <tr><td bgcolor="#fee2e2" color="#dc2626"><font color="#991b1b"><b>🔒 g_mu</b>  (one mutex)</font></td></tr>
+        <tr><td align="left"><b>g_online</b>  <font point-size="10">map: username → socket</font></td></tr>
+        <tr><td align="left"><b>g_fds</b>  <font point-size="10">set of open sockets</font></td></tr>
+        <tr><td align="left"><b>g_active</b>  <font point-size="10">running thread count</font></td></tr>
+        <tr><td align="left"><b>sends</b>  <font point-size="10">every write to a socket</font></td></tr>
+      </table>>];
+
+    db [shape=cylinder, label=<<b>SQLite</b><br/><font point-size="10">chat.db<br/>users · messages</font>>,
+        fillcolor="#ede9fe", color="#7c3aed", height=1.1];
+  }
+
+  c1 -> t1 [dir=both, label="TCP", color="#2563eb"];
+  c2 -> t2 [dir=both, label="TCP", color="#2563eb"];
+  c3 -> t3 [dir=both, label="TCP", color="#2563eb"];
+  c4 -> t4 [dir=both, label="TCP", color="#2563eb"];
+
+  main -> t1 [style=dashed, label="std::thread", constraint=false, color="#16a34a"];
+
+  t1 -> state [color="#dc2626"];
+  t2 -> state [color="#dc2626"];
+  t3 -> state [color="#dc2626", label="lock"];
+  t4 -> state [color="#dc2626"];
+
+  state -> db [label="prepared\nstatements", color="#7c3aed"];
+
+  { rank=same; main; t1; }
+}

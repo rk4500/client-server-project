@@ -1,0 +1,20 @@
+// Three layers of tests, from smallest scope to the whole system.
+digraph tests {
+  graph [rankdir=LR, fontname="Helvetica", pad=0.4, nodesep=0.4, ranksep=0.5, bgcolor="white"];
+  node  [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", penwidth=1.6,
+         margin="0.2,0.1", fontcolor="#0f172a", width=3.0];
+  edge  [fontname="Helvetica", fontsize=10, fontcolor="#334155", penwidth=1.4, color="#94a3b8", arrowsize=0.8];
+
+  unit [label=<<b>1 · Unit</b>   <font point-size="10">tests/test_db.cpp</font><br/><br/>
+    <font point-size="10">db.cpp alone<br/>in-memory SQLite (":memory:")<br/>store · pending · history · delete<br/>SQL injection attempts<br/><br/><b>28 checks</b></font>>,
+    fillcolor="#ede9fe", color="#7c3aed"];
+  comp [label=<<b>2 · Component</b>   <font point-size="10">tests/test_commands.cpp</font><br/><br/>
+    <font point-size="10">commands.cpp + session + db + net<br/>fake clients via socketpair()<br/>every command and error message<br/>dead-client handling<br/><br/><b>34 checks</b></font>>,
+    fillcolor="#dcfce7", color="#16a34a"];
+  sys  [label=<<b>3 · System</b>   <font point-size="10">tests/system_test.sh</font><br/><br/>
+    <font point-size="10">real server + 7 real clients over TCP<br/>5+ concurrent users, 60 parallel sends<br/>offline delivery, rejected logins<br/>Ctrl+C shutdown broadcast<br/><br/><b>24 checks</b></font>>,
+    fillcolor="#dbeafe", color="#2563eb"];
+
+  unit -> comp [label=<<font point-size="9">more code<br/>involved</font>>];
+  comp -> sys  [label=<<font point-size="9">real processes<br/>and network</font>>];
+}

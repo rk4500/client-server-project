@@ -1,0 +1,33 @@
+// Life of one server-side client thread (session.cpp: handle_client).
+digraph lifecycle {
+  graph [rankdir=TB, fontname="Helvetica", pad=0.4, nodesep=0.5, ranksep=0.42, bgcolor="white"];
+  node  [fontname="Helvetica", fontsize=12, shape=box, style="rounded,filled",
+         penwidth=1.6, margin="0.2,0.08", fontcolor="#0f172a", fillcolor="#dcfce7", color="#16a34a"];
+  edge  [fontname="Helvetica", fontsize=10, penwidth=1.4, color="#64748b",
+         fontcolor="#334155", arrowsize=0.8];
+
+  accept [label=<<b>main thread: accept()</b><br/><font point-size="10">new socket fd</font>>, fillcolor="#bbf7d0"];
+  start  [label=<<b>start_client_thread</b><br/><font point-size="10">[g_mu] add fd to g_fds, ++g_active<br/>std::thread(...).detach()</font>>];
+  login  [label=<<b>recv_line → try_login</b><br/><font point-size="10">first line = username</font>>];
+  valid  [label=<<b>valid user?<br/>not already online?</b>>, shape=diamond, style="filled",
+          fillcolor="#fef3c7", color="#d97706", margin="0.05,0.05"];
+  reject [label=<<b>send error</b><br/><font point-size="10">"Invalid username" /<br/>"already logged in"</font>>,
+          fillcolor="#fee2e2", color="#dc2626"];
+  online [label=<<b>g_online[name] = fd</b>  <font point-size="10">[g_mu]</font><br/><font point-size="10">send welcome + unread messages</font>>];
+  loop   [label=<<b>command loop</b><br/><font point-size="10">recv_line → handle_command<br/>until: "shutdown" · client disconnects ·<br/>server calls shutdown(fd)</font>>];
+  clean  [label=<<b>cleanup</b>  <font point-size="10">[g_mu]</font><br/><font point-size="10">erase from g_online + g_fds<br/>close(fd), --g_active</font>>,
+          fillcolor="#e0e7ff", color="#4f46e5"];
+  notify [label=<<b>g_cv.notify_all()</b><br/><font point-size="10">wakes main if it is shutting down</font>>,
+          fillcolor="#e0e7ff", color="#4f46e5"];
+
+  accept -> start -> login -> valid;
+  valid -> online [label=" yes"];
+  valid -> reject [label=" no"];
+  online -> loop;
+  loop -> loop [label=" next line"];
+  loop -> clean;
+  reject -> clean;
+  clean -> notify;
+
+  { rank=same; online; reject; }
+}

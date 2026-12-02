@@ -1,0 +1,42 @@
+// What each synchronisation primitive protects.
+digraph concurrency {
+  graph [rankdir=LR, fontname="Helvetica", pad=0.4, nodesep=0.22, ranksep=1.0, bgcolor="white"];
+  node  [fontname="Helvetica", fontsize=12, shape=box, style="rounded,filled",
+         penwidth=1.6, margin="0.18,0.07", fontcolor="#0f172a"];
+  edge  [fontname="Helvetica", fontsize=10, penwidth=1.4, color="#94a3b8",
+         fontcolor="#334155", arrowsize=0.7];
+
+  subgraph cluster_server {
+    label=<<b>Server</b>>; style="rounded,filled"; fillcolor="#f8fafc"; color="#16a34a"; fontcolor="#14532d"; fontsize=14; margin=14;
+
+    node [fillcolor="#fee2e2", color="#dc2626"];
+    g_mu     [label=<<b>🔒 g_mu</b><br/><font point-size="10">std::mutex</font>>];
+    g_log_mu [label=<<b>🔒 g_log_mu</b><br/><font point-size="10">std::mutex</font>>];
+    g_cv     [label=<<b>g_cv</b><br/><font point-size="10">condition_variable<br/>(used with g_mu)</font>>, fillcolor="#fce7f3", color="#db2777"];
+    g_stop   [label=<<b>⚑ g_stop</b><br/><font point-size="10">volatile sig_atomic_t</font>>, fillcolor="#fce7f3", color="#db2777"];
+
+    node [fillcolor="#fffbeb", color="#d97706"];
+    online  [label=<<b>g_online</b>  <font point-size="10">who is logged in</font>>];
+    fds     [label=<<b>g_fds</b>  <font point-size="10">all open sockets</font>>];
+    active  [label=<<b>g_active</b>  <font point-size="10">running threads</font>>];
+    dbconn  [label=<<b>SQLite connection</b>  <font point-size="10">all db_* calls</font>>, fillcolor="#ede9fe", color="#7c3aed"];
+    sends   [label=<<b>socket writes</b>  <font point-size="10">every send_all()</font>>];
+    cout    [label=<<b>std::cout</b>  <font point-size="10">log lines</font>>, fillcolor="#f1f5f9", color="#64748b"];
+    waitz   [label=<<b>shutdown wait</b>  <font point-size="10">until g_active == 0</font>>, fillcolor="#f1f5f9", color="#64748b"];
+    handler [label=<<b>signal handler → accept loop</b>  <font point-size="10">Ctrl+C / SIGTERM</font>>, fillcolor="#f1f5f9", color="#64748b"];
+  }
+
+  subgraph cluster_client {
+    label=<<b>Client</b>>; style="rounded,filled"; fillcolor="#f8fafc"; color="#2563eb"; fontcolor="#1e3a8a"; fontsize=14; margin=14;
+    g_quit [label=<<b>⚑ g_quitting</b><br/><font point-size="10">std::atomic&lt;bool&gt;</font>>, fillcolor="#fce7f3", color="#db2777"];
+    q      [label=<<b>main ↔ receiver thread</b>  <font point-size="10">"was the disconnect on purpose?"</font>>, fillcolor="#f1f5f9", color="#64748b"];
+  }
+
+  g_mu -> online; g_mu -> fds; g_mu -> active; g_mu -> dbconn; g_mu -> sends;
+  g_log_mu -> cout;
+  g_cv -> waitz;
+  g_stop -> handler;
+  g_quit -> q;
+
+  g_mu -> g_log_mu [label="lock order:\ng_mu first", color="#dc2626", style=dashed, fontcolor="#991b1b"];
+}

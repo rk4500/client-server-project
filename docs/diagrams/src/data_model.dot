@@ -1,0 +1,28 @@
+// SQLite schema (db.cpp).
+digraph data_model {
+  graph [rankdir=LR, fontname="Helvetica", pad=0.4, nodesep=0.6, ranksep=1.2, bgcolor="white"];
+  node  [fontname="Helvetica", fontsize=11, shape=plain];
+  edge  [fontname="Helvetica", fontsize=10, penwidth=1.4, color="#7c3aed", fontcolor="#4c1d95", arrowsize=0.8];
+
+  users [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="6" color="#7c3aed">
+      <tr><td colspan="3" bgcolor="#7c3aed"><font color="white"><b>users</b></font></td></tr>
+      <tr><td bgcolor="#ede9fe" port="u"><b>username</b></td><td bgcolor="#ede9fe">TEXT</td><td bgcolor="#ede9fe"><font color="#6d28d9">PRIMARY KEY</font></td></tr>
+      <tr><td colspan="3" align="left"><font point-size="9" color="#475569">reloaded from VALID_USERS on every start</font></td></tr>
+    </table>>];
+
+  messages [label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="6" color="#7c3aed">
+      <tr><td colspan="3" bgcolor="#7c3aed"><font color="white"><b>messages</b></font></td></tr>
+      <tr><td><b>id</b></td><td>INTEGER</td><td><font color="#6d28d9">PRIMARY KEY AUTOINCREMENT</font></td></tr>
+      <tr><td><b>sender</b></td><td>TEXT</td><td port="s">NOT NULL</td></tr>
+      <tr><td><b>recipient</b></td><td>TEXT</td><td port="r">NOT NULL</td></tr>
+      <tr><td><b>body</b></td><td>TEXT</td><td>NOT NULL</td></tr>
+      <tr><td><b>sent_at</b></td><td>TEXT</td><td>DEFAULT CURRENT_TIMESTAMP</td></tr>
+      <tr><td bgcolor="#fef3c7"><b>delivered</b></td><td bgcolor="#fef3c7">INTEGER</td><td bgcolor="#fef3c7">0 = waiting · 1 = sent</td></tr>
+      <tr><td colspan="3" align="left"><font point-size="9" color="#475569">INDEX idx_pending (recipient, delivered): fast unread lookup at login</font></td></tr>
+    </table>>];
+
+  messages:s:e -> users:u:w [label="sender"];
+  messages:r:e -> users:u:w [label="recipient"];
+}

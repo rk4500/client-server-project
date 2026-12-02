@@ -1,0 +1,44 @@
+// Client design: connect phase, then two threads sharing one socket.
+digraph client_threads {
+  graph [rankdir=LR, fontname="Helvetica", pad=0.4, nodesep=0.45, ranksep=0.7,
+         newrank=true, bgcolor="white"];
+  node  [fontname="Helvetica", fontsize=12, shape=box, style="rounded,filled",
+         penwidth=1.6, margin="0.18,0.08", fontcolor="#0f172a"];
+  edge  [fontname="Helvetica", fontsize=10, penwidth=1.4, color="#64748b",
+         fontcolor="#334155", arrowsize=0.8];
+
+  kb     [label=<<b>⌨ Keyboard</b><br/><font point-size="10">stdin</font>>, fillcolor="#f1f5f9", color="#64748b"];
+  screen [label=<<b>🖥 Screen</b><br/><font point-size="10">stdout</font>>, fillcolor="#f1f5f9", color="#64748b"];
+
+  subgraph cluster_client {
+    label=<<b>Client process</b>  <font point-size="10" color="#475569">./build/client</font>>;
+    style="rounded,filled"; fillcolor="#f8fafc"; color="#2563eb"; fontcolor="#1e3a8a";
+    fontsize=14; margin=16;
+
+    phase1 [label=<<b>Phase 1 · main thread</b><br/><font point-size="10">wait for<br/>connect &lt;IP&gt; &lt;user&gt;<br/>→ connect_to() + send username</font>>,
+            fillcolor="#e0e7ff", color="#4f46e5"];
+    mainT  [label=<<b>Main thread</b><br/><font point-size="10">getline(cin) → send_all()<br/>stops on "shutdown"</font>>,
+            fillcolor="#dbeafe", color="#2563eb"];
+    recvT  [label=<<b>Receiver thread</b><br/><font point-size="10">recv() → print<br/>on close: exit process</font>>,
+            fillcolor="#dbeafe", color="#2563eb"];
+    sock   [label=<<b>socket</b><br/><font point-size="10">one TCP connection</font>>,
+            shape=ellipse, fillcolor="#fef3c7", color="#d97706"];
+    quit   [label=<<b>g_quitting</b><br/><font point-size="10">std::atomic&lt;bool&gt;</font>>,
+            shape=note, style="filled", fillcolor="#fee2e2", color="#dc2626"];
+  }
+
+  server [label=<<b>Server</b>>, shape=box3d, style="filled", fillcolor="#dcfce7", color="#16a34a"];
+
+  kb -> phase1 [label="1. connect …"];
+  phase1 -> mainT [label="2. start receiver,\nthen loop", style=dashed, color="#4f46e5"];
+  kb -> mainT [label="commands"];
+  mainT -> sock [label="send"];
+  sock -> server [dir=both, color="#2563eb", penwidth=2, label="TCP"];
+  sock -> recvT [label="recv"];
+  recvT -> screen [label="Message from …"];
+  mainT -> quit [style=dotted, arrowhead=none, color="#dc2626", label="sets"];
+  recvT -> quit [style=dotted, arrowhead=none, color="#dc2626", label="reads"];
+
+  { rank=same; phase1; }
+  { rank=same; mainT; recvT; }
+}

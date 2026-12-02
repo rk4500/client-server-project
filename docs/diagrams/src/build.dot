@@ -1,0 +1,42 @@
+// Source files → object files → programs (what the Makefile does).
+digraph build {
+  graph [rankdir=LR, fontname="Helvetica", pad=0.4, nodesep=0.18, ranksep=0.9, bgcolor="white", newrank=true];
+  node  [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled", penwidth=1.4,
+         margin="0.15,0.05", fontcolor="#0f172a"];
+  edge  [fontname="Helvetica", fontsize=10, fontcolor="#334155", penwidth=1.2, color="#94a3b8", arrowsize=0.7];
+
+  subgraph cluster_src {
+    label=<<b>Source (.cpp)</b>  <font point-size="10">compile: g++ -c</font>>; style="rounded,dashed"; color="#64748b"; fontsize=12;
+    node [fillcolor="#f1f5f9", color="#64748b"];
+    s_server [label=<<b>server.cpp</b><br/><font point-size="9">main, signals, accept</font>>];
+    s_session [label=<<b>session.cpp</b><br/><font point-size="9">threading</font>>];
+    s_commands [label=<<b>commands.cpp</b><br/><font point-size="9">command handling</font>>];
+    s_db [label=<<b>db.cpp</b><br/><font point-size="9">database</font>>];
+    s_net [label=<<b>net.cpp</b><br/><font point-size="9">networking</font>>];
+    s_client [label=<<b>client.cpp</b><br/><font point-size="9">client main</font>>];
+  }
+
+  subgraph cluster_obj {
+    label=<<b>build/*.o</b>  <font point-size="10">object files</font>>; style="rounded,dashed"; color="#d97706"; fontsize=12;
+    node [fillcolor="#fffbeb", color="#d97706", shape=box];
+    o_server [label="server.o"]; o_session [label="session.o"]; o_commands [label="commands.o"];
+    o_db [label="db.o"]; o_net [label="net.o", penwidth=2.4]; o_client [label="client.o"];
+  }
+
+  lib [label=<<b>libsqlite3</b><br/><font point-size="9">-lsqlite3</font>>, shape=cylinder, fillcolor="#ede9fe", color="#7c3aed"];
+
+  subgraph cluster_bin {
+    label=<<b>Programs</b>  <font point-size="10">link</font>>; style="rounded,dashed"; color="#16a34a"; fontsize=12;
+    server [label=<<b>build/server</b>>, fillcolor="#bbf7d0", color="#16a34a", fontsize=13];
+    client [label=<<b>build/client</b>>, fillcolor="#bfdbfe", color="#2563eb", fontsize=13];
+  }
+
+  s_server -> o_server; s_session -> o_session; s_commands -> o_commands;
+  s_db -> o_db; s_net -> o_net; s_client -> o_client;
+
+  { o_server o_session o_commands o_db } -> server [color="#16a34a"];
+  o_net -> server [color="#16a34a"];
+  lib -> server [color="#7c3aed"];
+  o_net -> client [color="#2563eb", label=<<font point-size="9" color="#1e3a8a">shared by both</font>>];
+  o_client -> client [color="#2563eb"];
+}
