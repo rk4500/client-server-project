@@ -1,6 +1,6 @@
 // Chat server entry point: signals, accept loop, shutdown.
 // Build: make
-// Run:   ./server [port]        (Ctrl+C to shut down)
+// Run:   ./build/server [port]        (Ctrl+C to shut down)
 #include "db.h"
 #include "net.h"
 #include "session.h"

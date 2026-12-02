@@ -1,7 +1,7 @@
 // Chat client: one thread reads the keyboard, one thread prints server output,
 // so incoming messages appear even while you are typing.
 // Build: make
-// Run:   ./client [port]     then type: connect <server IP> <username>
+// Run:   ./build/client [port]     then type: connect <server IP> <username>
 #include "net.h"
 
 #include <sys/socket.h>
