@@ -8,7 +8,7 @@ digraph architecture {
          fontcolor="#334155", arrowsize=0.8];
 
   subgraph cluster_clients {
-    label=<<b>Client processes</b><br/><font point-size="10" color="#475569">one per user · same or different machines</font>>;
+    label=<<b>Client processes</b><br/><font point-size="10" color="#475569">one per user · 2 threads each (input + recv)<br/>same or different machines</font>>;
     style="rounded,dashed"; color="#2563eb"; fontcolor="#1e3a8a"; fontsize=13; margin=14;
     node [fillcolor="#dbeafe", color="#2563eb"];
     c1 [label=<<b>client</b><br/><font point-size="10">krish</font>>];

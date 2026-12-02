@@ -1,3 +1,5 @@
 *.db
 output/*
 build/
+*.zip
+*.pdf

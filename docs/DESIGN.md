@@ -47,7 +47,7 @@ Incoming messages are displayed as `Message from <sender>: <text>`. The valid us
 
 The system has three layers:
 
-1. **Client processes.** One per user. Each holds a single TCP connection to the server.
+1. **Client processes.** One per user. Each holds a single TCP connection to the server and, once connected, runs two threads: a main thread that reads keyboard input and sends commands, and a receiver thread that reads from the socket and prints incoming messages (Section 5).
 2. **Server threads.** The main thread only accepts connections. Every accepted connection gets its own thread, which reads that client's commands and carries them out.
 3. **Shared state and storage.** The list of online users, the set of open sockets, the thread counter and the database connection are shared by all client threads and protected by one mutex, `g_mu`.
 
