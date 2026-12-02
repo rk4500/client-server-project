@@ -1,5 +1,6 @@
 # Build:  make          (creates build/server and build/client)
 # Run:    ./build/server   and   ./build/client
+# Test:   make test
 # Clean:  make clean    (deletes build/)
 # Needs the SQLite dev package for the server (Ubuntu: sudo apt install libsqlite3-dev).
 #
@@ -34,7 +35,28 @@ build/db.o:       db.cpp db.h
 build/net.o:      net.cpp net.h
 build/client.o:   client.cpp net.h
 
+# ---- tests:  make test
+# Unit tests link only the .o files they test, plus the test's own main().
+build/test_db: build/test_db.o build/db.o
+	$(CXX) $(CXXFLAGS) build/test_db.o build/db.o -o build/test_db -lsqlite3
+
+TEST_COMMANDS_OBJS = build/test_commands.o build/commands.o build/session.o build/db.o build/net.o
+build/test_commands: $(TEST_COMMANDS_OBJS)
+	$(CXX) $(CXXFLAGS) $(TEST_COMMANDS_OBJS) -o build/test_commands -lsqlite3
+
+build/%.o: tests/%.cpp
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+build/test_db.o:       tests/test_db.cpp tests/check.h db.h
+build/test_commands.o: tests/test_commands.cpp tests/check.h commands.h db.h session.h
+
+test: all build/test_db build/test_commands
+	./build/test_db
+	./build/test_commands
+	tests/system_test.sh
+
 clean:
 	rm -rf build
 
-.PHONY: all clean
+.PHONY: all clean test
