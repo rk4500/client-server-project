@@ -1,10 +1,10 @@
 // Chat client: one thread reads the keyboard, one thread prints server output,
 // so incoming messages appear even while you are typing.
-// Build: g++ -std=c++17 -pthread client.cpp -o client
+// Build: make
 // Run:   ./client [port]     then type: connect <server IP> <username>
-#include "common.h"
+#include "net.h"
 
-#include <netdb.h>
+#include <sys/socket.h>
 #include <unistd.h>
 
 #include <atomic>
@@ -17,33 +17,6 @@
 // Set when the user types "shutdown", so the receiver thread knows the
 // disconnect was on purpose and stays quiet.
 static std::atomic<bool> g_quitting{false};
-
-// Open a TCP connection to host:port. `host` can be an IP ("192.168.1.5")
-// or a name ("localhost"); getaddrinfo() turns either into an address.
-// Returns the socket, or -1 on failure.
-static int connect_to(const std::string &host, int port) {
-  addrinfo hints{};
-  hints.ai_family = AF_INET; // IPv4, same as the server
-  hints.ai_socktype = SOCK_STREAM;
-  addrinfo *res = nullptr;
-  int rc = getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints,
-                       &res);
-  if (rc != 0) {
-    std::cerr << "Bad address '" << host << "': " << gai_strerror(rc) << "\n";
-    return -1;
-  }
-
-  int sock = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
-  if (sock < 0) {
-    perror("socket");
-  } else if (connect(sock, res->ai_addr, res->ai_addrlen) < 0) {
-    perror("connect");
-    close(sock);
-    sock = -1;
-  }
-  freeaddrinfo(res);
-  return sock;
-}
 
 int main(int argc, char **argv) {
   int port = (argc > 1) ? std::atoi(argv[1]) : 8080;
