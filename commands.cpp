@@ -5,6 +5,8 @@
 #include "net.h"
 #include "session.h"
 
+#include <sys/socket.h>
+
 #include <sstream>
 
 // "_locked" functions require the caller to already hold g_mu.
@@ -14,8 +16,14 @@ static bool deliver_if_online_locked(const std::string &to, const Msg &m) {
   auto it = g_online.find(to);
   if (it == g_online.end())
     return false;
-  if (!send_all(it->second, "Message from " + m.sender + ": " + m.body + "\n"))
+  if (!send_all(it->second,
+                "Message from " + m.sender + ": " + m.body + "\n")) {
+    // Send failed or timed out: treat the client as dead. shutdown() wakes
+    // its thread (blocked in recv), which then removes it from g_online.
+    // The message stays undelivered and is sent at the next login.
+    shutdown(it->second, SHUT_RDWR);
     return false;
+  }
   db_mark_delivered(m.id);
   return true;
 }
