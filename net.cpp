@@ -11,6 +11,14 @@
 #include <cerrno>
 #include <cstdio>
 #include <iostream>
+#include <string>
+
+// Linux: MSG_NOSIGNAL makes send() on a closed socket return an error instead
+// of raising SIGPIPE (which would kill the process). macOS doesn't have this
+// flag, so there we pass 0 and both programs ignore SIGPIPE in main() instead.
+#ifndef MSG_NOSIGNAL
+#define MSG_NOSIGNAL 0
+#endif
 
 bool send_all(int fd, const std::string &s) {
   size_t total = 0;

@@ -5,6 +5,7 @@
 #include "net.h"
 
 #include <sys/socket.h>
+#include <signal.h>
 #include <unistd.h>
 
 #include <atomic>
@@ -21,6 +22,8 @@ static std::atomic<bool> g_quitting{false};
 int main(int argc, char **argv) {
   int port = (argc > 1) ? std::atoi(argv[1]) : 8080;
   std::string line;
+  // Writing to a socket the server closed: get an error, not death.
+  signal(SIGPIPE, SIG_IGN);
 
   // ---- phase 1: wait for "connect <server IP> <username>"
   int sock = -1;
